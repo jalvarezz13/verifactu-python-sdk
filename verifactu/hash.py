@@ -17,8 +17,13 @@ import hashlib
 
 
 def _strip_spaces(value: str) -> str:
-    """Remove all spaces from a value per AEAT spec."""
-    return value.replace(" ", "")
+    """Remove leading and trailing spaces from a value, per AEAT spec.
+
+    The spec (section 3) removes "los espacios al inicio y al final de cada
+    valor" only. Inner spaces are kept: "  12345678 / G33 " becomes
+    "12345678 / G33".
+    """
+    return value.strip(" ")
 
 
 def calculate_hash_alta(
