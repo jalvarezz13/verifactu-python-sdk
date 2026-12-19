@@ -75,10 +75,11 @@ class TestCalculateHashAlta:
         assert second != first
         assert len(second) == 64
 
-    def test_spaces_are_stripped(self):
-        with_spaces = calculate_hash_alta(
+    def test_outer_spaces_are_stripped(self):
+        # AEAT spec, section 3: "  12345678 / G33 " is hashed as "12345678 / G33"
+        padded = calculate_hash_alta(
             id_emisor_factura="89890001K",
-            num_serie_factura="12345678 /G33",
+            num_serie_factura="  12345678 / G33 ",
             fecha_expedicion_factura="01-01-2024",
             tipo_factura="F1",
             cuota_total="12.35",
@@ -86,7 +87,31 @@ class TestCalculateHashAlta:
             huella_anterior="",
             fecha_hora_huso_gen_registro="2024-01-01T19:20:30+01:00",
         )
-        without_spaces = calculate_hash_alta(
+        trimmed = calculate_hash_alta(
+            id_emisor_factura="89890001K",
+            num_serie_factura="12345678 / G33",
+            fecha_expedicion_factura="01-01-2024",
+            tipo_factura="F1",
+            cuota_total="12.35",
+            importe_total="123.45",
+            huella_anterior="",
+            fecha_hora_huso_gen_registro="2024-01-01T19:20:30+01:00",
+        )
+        assert padded == trimmed
+
+    def test_inner_spaces_are_kept(self):
+        # Inner spaces are part of the value and change the hash
+        with_inner = calculate_hash_alta(
+            id_emisor_factura="89890001K",
+            num_serie_factura="12345678 / G33",
+            fecha_expedicion_factura="01-01-2024",
+            tipo_factura="F1",
+            cuota_total="12.35",
+            importe_total="123.45",
+            huella_anterior="",
+            fecha_hora_huso_gen_registro="2024-01-01T19:20:30+01:00",
+        )
+        without_inner = calculate_hash_alta(
             id_emisor_factura="89890001K",
             num_serie_factura="12345678/G33",
             fecha_expedicion_factura="01-01-2024",
@@ -96,7 +121,7 @@ class TestCalculateHashAlta:
             huella_anterior="",
             fecha_hora_huso_gen_registro="2024-01-01T19:20:30+01:00",
         )
-        assert with_spaces == without_spaces
+        assert with_inner != without_inner
 
 
 class TestCalculateHashAnulacion:
