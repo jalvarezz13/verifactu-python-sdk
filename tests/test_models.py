@@ -2,7 +2,8 @@
 
 import pytest
 
-from verifactu.models.breakdown import DetalleDesglose
+from verifactu.models.breakdown import Desglose, DetalleDesglose
+from verifactu.models.cancellation import RegistroAnulacion
 from verifactu.models.enums import (
     CalificacionOperacion,
     ClaveRegimen,
@@ -19,6 +20,7 @@ from verifactu.models.identifiers import (
     PersonaFisicaJuridica,
     PersonaFisicaJuridicaES,
 )
+from verifactu.models.invoice import RegistroAlta
 from verifactu.models.system import SistemaInformatico
 
 
@@ -170,3 +172,71 @@ class TestEnums:
     def test_si_no(self):
         assert SiNo.SI.value == "S"
         assert SiNo.NO.value == "N"
+
+
+class TestTimestamp:
+    @staticmethod
+    def _build(timestamp: str):
+        common = {
+            "encadenamiento": Encadenamiento(primer_registro=True),
+            "sistema_informatico": SistemaInformatico(
+                nombre_razon="Dev Corp",
+                nif="B99999999",
+                nombre_sistema_informatico="TestSIF",
+                id_sistema_informatico="01",
+                version="1.0.0",
+                numero_instalacion="INST001",
+            ),
+            "fecha_hora_huso_gen_registro": timestamp,
+            "huella": "",
+        }
+        alta = RegistroAlta(
+            id_factura=IDFactura(
+                id_emisor_factura="89890001K",
+                num_serie_factura="1",
+                fecha_expedicion_factura="01-01-2024",
+            ),
+            nombre_razon_emisor="Test",
+            tipo_factura=TipoFactura.F2,
+            descripcion_operacion="Test",
+            desglose=Desglose(
+                detalle_desglose=[
+                    DetalleDesglose(
+                        calificacion_operacion=CalificacionOperacion.S1,
+                        base_imponible_o_importe_no_sujeto="100",
+                    )
+                ]
+            ),
+            cuota_total="21",
+            importe_total="121",
+            **common,
+        )
+        return alta, RegistroAnulacion(
+            id_factura=IDFacturaBaja(
+                id_emisor_factura_anulada="89890001K",
+                num_serie_factura_anulada="1",
+                fecha_expedicion_factura_anulada="01-01-2024",
+            ),
+            **common,
+        )
+
+    @pytest.mark.parametrize("timestamp", ["2024-01-01T19:20:30+01:00", "2024-01-01T18:20:30Z"])
+    def test_valid(self, timestamp):
+        for record in self._build(timestamp):
+            assert record.fecha_hora_huso_gen_registro == timestamp
+
+    @pytest.mark.parametrize(
+        "timestamp",
+        [
+            "2024-01-01T19:20:30",
+            "2024-01-01 19:20:30+01:00",
+            "2024-01-01T19:20:30.123+01:00",
+            "2024-01-01T19:20:30+0100",
+        ],
+    )
+    def test_invalid(self, timestamp):
+        alta, anulacion = self._build("2024-01-01T19:20:30+01:00")
+        for record in (alta, anulacion):
+            data = record.model_dump() | {"fecha_hora_huso_gen_registro": timestamp}
+            with pytest.raises(ValueError, match="fecha_hora_huso_gen_registro"):
+                type(record)(**data)
