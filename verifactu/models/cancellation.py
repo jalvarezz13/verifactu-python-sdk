@@ -49,8 +49,10 @@ class RegistroAnulacion(BaseModel):
     sistema_informatico: SistemaInformatico
     """Invoicing system identification."""
 
-    fecha_hora_huso_gen_registro: str
-    """Record generation timestamp ISO 8601: YYYY-MM-DDTHH:MM:SS+HH:00."""
+    fecha_hora_huso_gen_registro: str = Field(
+        pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$"
+    )
+    """Record generation timestamp ISO 8601: YYYY-MM-DDThh:mm:ssTZD, time zone included."""
 
     tipo_huella: TipoHuella = TipoHuella.SHA256
     """Hash algorithm type. Always '01' (SHA-256)."""
